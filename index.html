@@ -11,77 +11,12 @@
   </style>
 
   <script>
-    // Компонент для летающих искорок (без внешних библиотек)
-    AFRAME.registerComponent('sparkles', {
-      schema: {
-        count: { type: 'int', default: 70 },      // Количество искорок
-        radius: { type: 'number', default: 0.45 }, // Радиус разлёта вокруг фигурки
-        height: { type: 'number', default: 1.0 },  // Высота подъёма
-        size: { type: 'number', default: 0.08 }    // Размер искорок
-      },
-
-      init: function () {
-        const data = this.data;
-        const count = data.count;
-
-        // Рисуем текстуру светящейся звёздочки на canvas
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 64;
-        const ctx = canvas.getContext('2d');
-
-        // Мягкое свечение в центре
-        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-        grad.addColorStop(0.25, 'rgba(255, 245, 200, 0.85)');
-        grad.addColorStop(0.6, 'rgba(200, 230, 255, 0.25)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 64, 64);
-
-        // Лучики звёздочки
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-        ctx.beginPath();
-        ctx.ellipse(32, 32, 26, 2.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(32, 32, 2.5, 26, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        const texture = new THREE.CanvasTexture(canvas);
-
-        // Геометрия частиц
-        const geometry = new THREE.BufferGeometry();
-        const positions = new Float32Array(count * 3);
-        const colors = new Float32Array(count * 3);
-
-        // Палитра: золотой, тёплый белый, морозно-голубой
-        const palette = [
-          new THREE.Color('#fff7cc'),
-          new THREE.Color('#ffd700'),
-          new THREE.Color('#b3ecff'),
-          new THREE.Color('#ffffff')
-        ];
-
-        this.particlesData = [];
-
-        for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const r = 0.12 + Math.random() * data.radius;
-          const y = Math.random() * data.height;
-
-          positions[i * 3] = Math.cos(angle) * r;
-          positions[i * 3 + 1] = y;
-          positions[i * 3 + 2] = Math.sin(angle) * r;
-
-          const baseColor = palette[Math.floor(Math.random() * palette.length)];
-          colors[i * 3] = baseColor.r;
-          colors[i * 3 + 1] = baseColor.g;
-          c<script>
     AFRAME.registerComponent('sparkles', {
       schema: {
         count: { type: 'int', default: 40 },
         radius: { type: 'number', default: 0.45 },
         height: { type: 'number', default: 1.0 },
-        size: { type: 'number', default: 0.12 }
+        size: { type: 'number', default: 0.14 }
       },
 
       init: function () {
@@ -194,9 +129,7 @@
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
     <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
-      <!-- Общий контейнер, повёрнутый перпендикулярно открытке -->
       <a-entity rotation="90 0 0">
-        <!-- Снеговик с плавным выездом снизу вверх и увеличением -->
         <a-entity
           id="snowman"
           gltf-model="url(./snowman.glb)"
@@ -206,8 +139,7 @@
           animation__grow="property: scale; from: 0.001 0.001 0.001; to: 0.5 0.5 0.5; dur: 1200; easing: easeOutBack; startEvents: appear"
         ></a-entity>
 
-        <!-- Искорки вокруг фигурки -->
-        <a-entity sparkles="count: 70; radius: 0.45; height: 1.0; size: 0.08"></a-entity>
+        <a-entity sparkles="count: 40; radius: 0.45; height: 1.0; size: 0.14"></a-entity>
       </a-entity>
     </a-entity>
   </a-scene>
@@ -216,12 +148,10 @@
     const target = document.querySelector('#ar-target');
     const snowman = document.querySelector('#snowman');
 
-    // Запускаем появление, когда камера нашла открытку
     target.addEventListener('targetFound', () => {
       snowman.emit('appear');
     });
 
-    // Сбрасываем в исходное состояние, если открытка пропала из кадра
     target.addEventListener('targetLost', () => {
       snowman.setAttribute('position', '0 -0.4 0');
       snowman.setAttribute('scale', '0.001 0.001 0.001');
