@@ -75,76 +75,109 @@
           const baseColor = palette[Math.floor(Math.random() * palette.length)];
           colors[i * 3] = baseColor.r;
           colors[i * 3 + 1] = baseColor.g;
-          colors[i * 3 + 2] = baseColor.b;
+          c<script>
+    AFRAME.registerComponent('sparkles', {
+      schema: {
+        count: { type: 'int', default: 40 },
+        radius: { type: 'number', default: 0.45 },
+        height: { type: 'number', default: 1.0 },
+        size: { type: 'number', default: 0.12 }
+      },
 
-          this.particlesData.push({
+      init: function () {
+        const data = this.data;
+
+        // Рисуем текстуру яркой звёздочки
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        grad.addColorStop(0.3, 'rgba(255, 220, 80, 0.9)');
+        grad.addColorStop(0.65, 'rgba(255, 190, 40, 0.3)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(32, 32, 28, 3, 0, 0, Math.PI * 2);
+        ctx.ellipse(32, 32, 3, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const texture = new THREE.CanvasTexture(canvas);
+        const palette = ['#ffd700', '#fff3a0', '#7ee8ff', '#ffffff'];
+
+        const group = new THREE.Group();
+        group.frustumCulled = false;
+
+        this.sprites = [];
+
+        for (let i = 0; i < data.count; i++) {
+          const material = new THREE.SpriteMaterial({
+            map: texture,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            transparent: true,
+            depthWrite: false
+          });
+
+          const sprite = new THREE.Sprite(material);
+          sprite.frustumCulled = false;
+
+          const angle = Math.random() * Math.PI * 2;
+          const r = 0.15 + Math.random() * data.radius;
+          const y = Math.random() * data.height;
+          const baseScale = data.size * (0.6 + Math.random() * 0.7);
+
+          sprite.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+          sprite.scale.set(baseScale, baseScale, 1);
+
+          group.add(sprite);
+
+          this.sprites.push({
+            mesh: sprite,
             angle: angle,
             radius: r,
+            baseScale: baseScale,
             speedY: 0.15 + Math.random() * 0.25,
             speedAngle: (Math.random() - 0.5) * 0.8,
-            twinkleSpeed: 2 + Math.random() * 4,
-            twinklePhase: Math.random() * Math.PI * 2,
-            baseColor: baseColor
+            twinkleSpeed: 2.5 + Math.random() * 4,
+            twinklePhase: Math.random() * Math.PI * 2
           });
         }
 
-        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-        const material = new THREE.PointsMaterial({
-          size: data.size,
-          map: texture,
-          vertexColors: true,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        });
-
-        this.points = new THREE.Points(geometry, material);
-        this.el.setObject3D('mesh', this.points);
+        this.el.setObject3D('mesh', group);
       },
 
       tick: function (time, timeDelta) {
-        if (!this.points) return;
+        if (!this.sprites) return;
 
         const dt = Math.min(timeDelta / 1000, 0.1);
         const t = time / 1000;
-        const posAttr = this.points.geometry.attributes.position;
-        const colAttr = this.points.geometry.attributes.color;
         const height = this.data.height;
 
-        for (let i = 0; i < this.particlesData.length; i++) {
-          const p = this.particlesData[i];
+        for (let i = 0; i < this.sprites.length; i++) {
+          const p = this.sprites[i];
 
-          // Поднимаем искорку вверх и слегка закручиваем
-          let y = posAttr.getY(i) + p.speedY * dt;
-          if (y > height) {
-            y = 0;
-          }
+          let y = p.mesh.position.y + p.speedY * dt;
+          if (y > height) y = 0;
+
           p.angle += p.speedAngle * dt;
-
-          posAttr.setXYZ(
-            i,
+          p.mesh.position.set(
             Math.cos(p.angle) * p.radius,
             y,
             Math.sin(p.angle) * p.radius
           );
 
-          // Мерцание + плавное затухание у самого низа и верха
           const fadeEdge = Math.sin((y / height) * Math.PI);
           const twinkle = 0.5 + 0.5 * Math.sin(t * p.twinkleSpeed + p.twinklePhase);
-          const brightness = fadeEdge * (0.4 + 0.6 * twinkle);
 
-          colAttr.setXYZ(
-            i,
-            p.baseColor.r * brightness,
-            p.baseColor.g * brightness,
-            p.baseColor.b * brightness
-          );
+          p.mesh.material.opacity = fadeEdge * (0.5 + 0.5 * twinkle);
+          const s = p.baseScale * (0.7 + 0.5 * twinkle);
+          p.mesh.scale.set(s, s, 1);
         }
-
-        posAttr.needsUpdate = true;
-        colAttr.needsUpdate = true;
       }
     });
   </script>
